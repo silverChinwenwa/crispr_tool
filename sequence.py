@@ -94,7 +94,7 @@ forw_sg_guide_dna = []
 
 for forw_guide_seq in forw_pams:
     forw_calc_guide_seq = forw_guide_seq - 20
-    forw_main_seq = cleaned_seq[forw_calc_guide_seq:forw_calc_guide_seq+21]
+    forw_main_seq = cleaned_seq[forw_calc_guide_seq:forw_calc_guide_seq + 20]
     forw_sg_guide_dna.append(forw_main_seq)
 print(forw_sg_guide_dna[:5])
 
@@ -152,14 +152,16 @@ print(rev_pam_seq[:30])
        
 
 
-# Guide design - To find the 20-nt before all the PAM sites found above on the backward 3' 5'
+# Guide design - 
+# To find the 20-nt before all the PAM sites found above on the backward 3' 5'
+
 rev_sg_guide_dna = []
 
 for rev_guide_seq in rev_pams:
     rev_calc_guide_seq = rev_guide_seq - 20
-    rev_main_seq = cleaned_seq[rev_calc_guide_seq:rev_calc_guide_seq+21]
+    rev_main_seq = cleaned_seq[rev_calc_guide_seq : rev_calc_guide_seq + 20]
     rev_sg_guide_dna.append(rev_main_seq)
-print(rev_sg_guide_dna[:5])
+print(rev_sg_guide_dna[:15])
 
 
 #Filtering out empty list element
@@ -201,4 +203,85 @@ for rev_dna_complement in rev_reverse_complement:
     rev_rna_guide = rev_dna_complement.replace('T', 'U')
     rev_rna_complement_list.append(rev_rna_guide)
 print(rev_rna_complement_list[:5])
+
+
+# Sequence filtering
+# To find viable sequences, GC content (40-60%), poly-T sequences, Extreme nucleotide composition
+
+#For forward sequences
+
+forw_corrected_rna_sequences = []
+for rna in forw_rna_complement_list:
+    g_contents = rna.count('G')
+    c_contents = rna.count('C')
+    a_contents = rna.count('A')
+    t_contents = rna.count('U')
+    
+    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100)
+    
+    if gc_contents >= 40 and gc_contents <= 60:
+        pass
+    else:
+        continue
+
+    
+    #Four or more consecutive T nucleotides (TTTT) = flag or reject.
+    
+    if 'UUUU' in rna:
+       # print('PolyT found')
+        continue
+         
+    
+    if ('G' * 5) in rna or ('C' * 5) in rna or ('U' * 5) in rna or ('A' * 5) in rna:
+        #print('poly found')
+        continue
+        
+             
+
+    #if a_contents > 6 in rna or t_contents > 6 in rna or g_contents > 6 in rna or c_contents > 6 in rna:
+    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or t_contents >= 15:
+        #print('Extreme nucleotides')
+        continue
+    
+    forw_corrected_rna_sequences.append(rna)   
+print(forw_corrected_rna_sequences[:5])
+
+
+#For Backward sequences
+
+rev_corrected_rna_sequences = []
+for rna in rev_rna_complement_list:
+    g_contents = rna.count('G')
+    c_contents = rna.count('C')
+    a_contents = rna.count('A')
+    t_contents = rna.count('U')
+    
+    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100)
+    
+    if gc_contents >= 40 and gc_contents <= 60:
+        pass
+    else:
+        continue
+
+    
+    #Four or more consecutive T nucleotides (TTTT) = flag or reject.
+    
+    if 'UUUU' in rna:
+        #print('PolyT found')
+        continue
+         
+    
+    if ('G' * 5) in rna or ('C' * 5) in rna or ('U' * 5) in rna or ('A' * 5) in rna:
+        #print('poly found')
+        continue
+        
+             
+
+    #if a_contents > 6 in rna or t_contents > 6 in rna or g_contents > 6 in rna or c_contents > 6 in rna:
+    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or t_contents >= 15:
+        #print('Extreme nucleotides')
+        continue
+    
+    rev_corrected_rna_sequences.append(rna)   
+print(rev_corrected_rna_sequences[:5])
 
