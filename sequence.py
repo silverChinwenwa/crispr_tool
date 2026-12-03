@@ -1,47 +1,3 @@
-#Using fake dna sequence first 
-
-valid_dna_sequence = 'AGTCTTCCAAGGCGATCGATTAGC'
-invalid_dna_sequence = 'AXCTGHARCXGCARGTVCGTAXXA'
-
-print(len(valid_dna_sequence))
-print(len(invalid_dna_sequence))
-
-#check GC content
-g_content = valid_dna_sequence.count('G')
-print(g_content)
-
-c_content = valid_dna_sequence.count('C')
-print(c_content)
-
-#calculate GC percent
-gc_percent = ((g_content + c_content) / 24) * 100
-print(f'{gc_percent} %')
-
-#Checking for valid DNA sample
-
-def check_dna(test_dna):
-    if set(test_dna).issubset('AGTC'):
-        return 'Valid DNA'
-    else:
-        return 'Invalid DNA'
-    
-print(check_dna('AAGTCAT'))    
-print(check_dna('ASGRTCK'))
-
-#Using FASTA file from NCBI
-fasta_file = 'crispr_tool/data/sequence.fasta.txt'
-with open(fasta_file, 'r', encoding='utf-8') as fasta_seq:
-    for dna in fasta_seq:
-        clean_dna = dna.strip()
-        
-        if clean_dna or clean_dna.startswith('>'):
-            continue
-
-        if set(clean_dna.upper()).issubset('AGTC'):
-            print('Valid DNA')
-        else:
-            print('Invalid DNA')
-            
 #Opening the file: Homo sapiens chromosome 1, GRCh38 reference primary assembly | GenBank: CM000663.2
 new_file = []
 with open('crispr_tool/data/human_dna_sequence.fasta', 'r', encoding='utf-8') as file:
@@ -53,6 +9,8 @@ with open('crispr_tool/data/human_dna_sequence.fasta', 'r', encoding='utf-8') as
             new_file.append(line.strip('\n'))
 #changing it back to a string            
 human_dna = ''.join(new_file)
+print('Reading the human dna sequence')
+print(len(human_dna))
 print(human_dna[:500])
         
 
@@ -61,8 +19,11 @@ print(human_dna[:500])
 print('N' in human_dna)
 
 cleaned_seq = human_dna.replace('N', '')
+print('Dna sequence length after removing N')
 print(len(cleaned_seq))
+print('First 500 human dna nucleotides')
 print(cleaned_seq[:500])
+print('Last 100 sequences')
 print(cleaned_seq[-100:])
 
 
@@ -74,9 +35,10 @@ if 'AGG' in cleaned_seq and 'TGG' in cleaned_seq and 'CGG' in cleaned_seq and 'G
 else:
     print('No PAMs')
 
+
+# Getting the indexes of all PAM sites and the list of PAMS
 forw_pam_seq = []
 forw_pams = [] 
-#count = range(len(cleaned_seq))  
 for index, forw_site in enumerate(range(len(cleaned_seq))):
     forw_site = cleaned_seq[forw_site:forw_site+3]
     if forw_site == 'AGG' or forw_site == 'CGG' or forw_site == 'TGG' or forw_site == 'GGG':
@@ -84,7 +46,9 @@ for index, forw_site in enumerate(range(len(cleaned_seq))):
         forw_pam_seq.append(forw_site)
     else:
         continue
+print('The indexes of the PAM sites found')
 print(forw_pams[:30]) 
+print('The actual PAM sequences found')
 print(forw_pam_seq[:30])     
        
     
@@ -96,6 +60,7 @@ for forw_guide_seq in forw_pams:
     forw_calc_guide_seq = forw_guide_seq - 20
     forw_main_seq = cleaned_seq[forw_calc_guide_seq:forw_calc_guide_seq + 20]
     forw_sg_guide_dna.append(forw_main_seq)
+print('The 20-nt before the PAM sites on the forward strand')
 print(forw_sg_guide_dna[:5])
 
 # Finding the complement of all the nucleotides on the forward strand 3' 5', i.e., A-T, C-G
@@ -104,7 +69,8 @@ for forw_sequence in forw_sg_guide_dna:
     if 'A' in forw_sequence or 'T' in forw_sequence or 'C' in forw_sequence or 'G' in forw_sequence:
         forw_replace_bp = str.maketrans({'A':'T', 'T':'A', 'C':'G', 'G':'C'})
         forw_complement_seq = forw_sequence.translate(forw_replace_bp)
-        forw_complement_dna_list.append(forw_complement_seq)          
+        forw_complement_dna_list.append(forw_complement_seq)   
+print('The complement base pairs of the 20-nt above')       
 print(forw_complement_dna_list[:5])
 
 
@@ -115,6 +81,7 @@ forw_reverse_complement = []
 for forw_reverse in forw_complement_dna_list:
     forw_dna_seq_reverse = forw_reverse[::-1]
     forw_reverse_complement.append(forw_dna_seq_reverse)
+print('The reversed sequences of the complement base pairs on the forward strand')
 print(forw_reverse_complement[:5])
 
 
@@ -125,21 +92,21 @@ forw_rna_complement_list = []
 for forw_dna_complement in forw_reverse_complement:
     forw_rna_guide = forw_dna_complement.replace('T', 'U')
     forw_rna_complement_list.append(forw_rna_guide)
+print('The rna sequenced from the reversed sequences above')
 print(forw_rna_complement_list[:5])
     
     
     
 #Backward strand
 
-#scan for PAM sites on the forward 5' 3', looking for CCN
+#scan for PAM sites on the backward 3' 5', looking for CCN
 if 'CCA' in cleaned_seq and 'CCG' in cleaned_seq and 'CCC' in cleaned_seq and 'CCT' in cleaned_seq:
-    print('Reverse PAM sites found')
+    print('Backward strand PAM sites found')
 else:
     print('No PAMs')
 
 rev_pam_seq = []
 rev_pams = [] 
-#count = range(len(cleaned_seq))  
 for index, rev_site in enumerate(range(len(cleaned_seq))):
     rev_site = cleaned_seq[rev_site:rev_site+3]
     if rev_site == 'CCA' or rev_site == 'CCG' or rev_site == 'CCC' or rev_site == 'CCT':
@@ -147,7 +114,9 @@ for index, rev_site in enumerate(range(len(cleaned_seq))):
         rev_pam_seq.append(rev_site)
     else:
         continue
+print('The indexes of the PAM sites found')
 print(rev_pams[:30]) 
+print('The actual PAM sequences found')
 print(rev_pam_seq[:30])     
        
 
@@ -161,7 +130,8 @@ for rev_guide_seq in rev_pams:
     rev_calc_guide_seq = rev_guide_seq - 20
     rev_main_seq = cleaned_seq[rev_calc_guide_seq : rev_calc_guide_seq + 20]
     rev_sg_guide_dna.append(rev_main_seq)
-print(rev_sg_guide_dna[:15])
+print('The 20-nt before the PAM sites on the forward strand')
+print(rev_sg_guide_dna[:5])
 
 
 #Filtering out empty list element
@@ -173,6 +143,7 @@ for clean in rev_sg_guide_dna:
         clean_rev_sg_guide_dna.append(clean)
     else:
         continue
+print('Removing the empty sequences because they didn\'t have up to 20 sequneces before them')       
 print(clean_rev_sg_guide_dna[:5])
 
 # Finding the complement of all the nucleotides on the forward strand 5' 3', i.e., A-T, C-G
@@ -181,17 +152,19 @@ for rev_sequence in clean_rev_sg_guide_dna:
     if 'A' in rev_sequence or 'T' in rev_sequence or 'C' in rev_sequence or 'G' in rev_sequence:
         rev_replace_bp = str.maketrans({'A':'T', 'T':'A', 'C':'G', 'G':'C'})
         rev_complement_seq = rev_sequence.translate(rev_replace_bp)
-        rev_complement_dna_list.append(rev_complement_seq)          
+        rev_complement_dna_list.append(rev_complement_seq)   
+print('The complement base pairs of the 20-nt above')              
 print(rev_complement_dna_list[:5])
 
 
-# Creating the reverse complement of all complement on forward strand 3' 5'
+# Creating the reverse complement of all complement on backward strand 3' 5'
 
 rev_reverse_complement = []
 
 for rev_reverse in rev_complement_dna_list:
     rev_dna_seq_reverse = rev_reverse[::-1]
     rev_reverse_complement.append(rev_dna_seq_reverse)
+print('The reversed sequences of the complement base pairs on the backward strand')
 print(rev_reverse_complement[:5])
 
 
@@ -202,7 +175,10 @@ rev_rna_complement_list = []
 for rev_dna_complement in rev_reverse_complement:
     rev_rna_guide = rev_dna_complement.replace('T', 'U')
     rev_rna_complement_list.append(rev_rna_guide)
+print('The rna sequenced from the reversed sequences above')
 print(rev_rna_complement_list[:5])
+
+
 
 
 # Sequence filtering
@@ -215,35 +191,31 @@ for rna in forw_rna_complement_list:
     g_contents = rna.count('G')
     c_contents = rna.count('C')
     a_contents = rna.count('A')
-    t_contents = rna.count('U')
+    u_contents = rna.count('U')
     
-    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100)
     
+    #GC content
+    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100) 
     if gc_contents >= 40 and gc_contents <= 60:
         pass
     else:
         continue
 
-    
-    #Four or more consecutive T nucleotides (TTTT) = flag or reject.
-    
+    #Poly T
+    #Four or more consecutive U nucleotides (UUUU) = flag or reject.  
     if 'UUUU' in rna:
-       # print('PolyT found')
         continue
          
-    
+    #Homopolymer flagging
     if ('G' * 5) in rna or ('C' * 5) in rna or ('U' * 5) in rna or ('A' * 5) in rna:
-        #print('poly found')
         continue
-        
-             
-
-    #if a_contents > 6 in rna or t_contents > 6 in rna or g_contents > 6 in rna or c_contents > 6 in rna:
-    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or t_contents >= 15:
-        #print('Extreme nucleotides')
+            
+    #Extreme composition
+    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or u_contents >= 15:
         continue
     
-    forw_corrected_rna_sequences.append(rna)   
+    forw_corrected_rna_sequences.append(rna)
+print('Forward strand: The filtered sequence with good GC, no poly-T, or extreme nucleotides')   
 print(forw_corrected_rna_sequences[:5])
 
 
@@ -254,34 +226,43 @@ for rna in rev_rna_complement_list:
     g_contents = rna.count('G')
     c_contents = rna.count('C')
     a_contents = rna.count('A')
-    t_contents = rna.count('U')
+    u_contents = rna.count('U')
     
-    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100)
-    
+    #GC content
+    gc_contents = round(((g_contents + c_contents)/ len(rna)) * 100) 
     if gc_contents >= 40 and gc_contents <= 60:
         pass
     else:
         continue
 
-    
-    #Four or more consecutive T nucleotides (TTTT) = flag or reject.
-    
+    #Poly T
+    #Four or more consecutive U nucleotides (UUUU) = flag or reject.  
     if 'UUUU' in rna:
-        #print('PolyT found')
         continue
-         
-    
+            
+    #Homopolymer flagging
     if ('G' * 5) in rna or ('C' * 5) in rna or ('U' * 5) in rna or ('A' * 5) in rna:
-        #print('poly found')
         continue
-        
-             
-
-    #if a_contents > 6 in rna or t_contents > 6 in rna or g_contents > 6 in rna or c_contents > 6 in rna:
-    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or t_contents >= 15:
-        #print('Extreme nucleotides')
+            
+    #Extreme composition
+    if a_contents >= 15 or c_contents >= 15 or g_contents >= 15 or u_contents >= 15:
         continue
     
-    rev_corrected_rna_sequences.append(rna)   
+    
+    rev_corrected_rna_sequences.append(rna) 
+print('Backward: The filtered sequence with good GC, no poly-T, or extreme nucleotides')     
 print(rev_corrected_rna_sequences[:5])
+
+
+#On target scoring
+
+'''
+On-target scoring evaluates how efficiently a particular guide RNA is predicted to recognize and cut that intended location.
+
+In other words:
+- Does the guide bind its intended target effectively?
+- Is the sequence likely to support efficient Cas9 cleavage?
+- Does it have characteristics associated with good editing efficiency?
+'''
+
 
