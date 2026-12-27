@@ -117,24 +117,7 @@ def guide_design(forwardpams, reversepams):
         forw_main_seq = human_dna[forw_calc_guide_seq:forw_calc_guide_seq + 20]
         forw_sg_guide_dna.append(forw_main_seq)
     
-    '''        
-
-    # Finding the complement of all the nucleotides on the forward strand 3' 5', i.e., A-T, C-G
-    forw_complement_dna_list = []
-    for forw_sequence in forw_sg_guide_dna:
-        if 'A' in forw_sequence or 'T' in forw_sequence or 'C' in forw_sequence or 'G' in forw_sequence:
-            forw_replace_bp = str.maketrans({'A':'T', 'T':'A', 'C':'G', 'G':'C'})
-            forw_complement_seq = forw_sequence.translate(forw_replace_bp)
-            forw_complement_dna_list.append(forw_complement_seq)   
-
-
-    # Creating the reverse complement of all complement on forward strand 5' 3'
-    forw_reverse_complement = []
-    for forw_reverse in forw_complement_dna_list:
-        forw_dna_seq_reverse = forw_reverse[::-1]
-        forw_reverse_complement.append(forw_dna_seq_reverse)
    
-    '''
     # Creating the rna complement from the complements above on the forward strand 5' 3'
     forw_rna_complement_list = []
     for forw_dna_complement in forw_sg_guide_dna:
@@ -534,3 +517,75 @@ create_30nt = thirty_nucleotide(f_pam, r_pam)
 print("Results saved to:", create_30nt)
 
 
+
+
+# Using .\cas-offinder.exe for off-target scoring
+scored_csv = 'azimuth_on-target_scores_resumable.csv'
+data = pd.read_csv('azimuth_on-target_scores_resumable.csv', sep=',')
+print(data.head())
+
+top_5000 = data.sort_values('score', ascending=False).head(5000).copy()   
+
+spacer_20nt = []
+score_pams = []
+
+def on_score_sorting(file):
+    
+    for row in top_5000['sequence']:
+        actual_seq = row[4:24]
+        spacer_20nt.append(actual_seq)
+    top_5000['spacer_20nt'] = spacer_20nt
+
+    for pam in top_5000['sequence']:
+        actual_pam = pam[24:27]
+        score_pams.append(actual_pam)
+    top_5000['pams'] = score_pams
+    
+            
+    sorted_on_target = pd.DataFrame(top_5000)
+    sorted_on_target.to_csv('Top-on-scored-sequences.csv', index=False)
+    
+    return sorted_on_target
+
+on_score_sorting(top_5000)
+
+
+for_offinder = pd.read_csv('Top-on-scored-sequences.csv', sep=',')
+print(for_offinder.head())
+
+for_offinder = for_offinder.drop_duplicates(subset=['spacer_20nt'])
+for_offinder.to_csv("Off-scored-sequences.csv", index=False)
+print(for_offinder.head())
+
+
+# Creating the input file for Cas-offinder
+    
+with open('input.txt', 'w', encoding='utf-8') as input_file:
+    input_file.write('chr1_for_off_target\n')
+    input_file.write('NNNNNNNNNNNNNNNNNNNNNGG\n')
+    for seqs in for_offinder['spacer_20nt']:
+        input_file.write(seqs + 'NNN 3\n')
+        
+        
+# Creating the  ranked Guide RNA csv
+
+output_file = pd.read_csv('output.txt', sep='\t', skiprows = 2, header=None)
+columns_for_rank = ['Id', 'Bulge_Type', 'crRNA', 'DNA', 'Chromosome', 'Location', 'Direction', 'Mismatches', 'Bulge_Size']
+output_file.columns = columns_for_rank
+print(output_file.head())
+
+def ranking(file):
+    
+    output_file['20-nts'] = output_file['crRNA'].str[:20]
+    
+    # Count hits per spacer
+    counting_off_target = output_file['20-nts'].value_counts()
+    for_offinder['off-target-count'] = (for_offinder['spacer_20nt'].map(counting_off_target).fillna(0).astype(int) - 1).clip(lower=0)
+    
+    ranked_guides = for_offinder[for_offinder['off-target-count'] <= 2]
+    final_ranked_guides = ranked_guides.sort_values('score', ascending=False) 
+    final_ranked_guides.to_csv('Final-Ranked-Guide-RNAs.csv', index=False)  
+ 
+    return final_ranked_guides
+
+ranking(output_file)
