@@ -39,15 +39,16 @@ the specified PAM pattern.
 ## Reference Genome and Dataset
 
 
-| **Property** | **Description** |
-| --- | --- | --- |
-| Organism | *Homo sapiens* | 
+| Property | Description |
+| :--- | :--- |
+| Organism | *Homo sapiens* |
 | Reference assembly | GRCh38 |
 | Chromosome | Chromosome 1 |
 | GenBank accession | CM000663.2 |
 | Reference source | NCBI |
 | Input format | FASTA |
 | Approximate sequence length | 248.96 million nucleotides |
+
 
 
 ## Pipeline Workflow
